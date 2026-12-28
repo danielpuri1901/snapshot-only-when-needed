@@ -1,0 +1,2 @@
+kernel 7.0.0-1018-aws
+runner image ubuntu24 20261129.29.1

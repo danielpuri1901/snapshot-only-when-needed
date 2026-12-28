@@ -16,6 +16,7 @@ jobs:
         run: |
           if [ -f results/decisions.tsv ]; then
             go run . report
+            mkdir -p out && cp README.md out/README.md
             git diff --exit-code README.md
           fi
       - name: Build

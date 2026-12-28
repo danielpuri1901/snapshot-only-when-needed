@@ -1,0 +1,3 @@
+command	hooks off ms	hooks on ms
+200000 one-byte writes	88	91
+200000 one-byte reads	58	61

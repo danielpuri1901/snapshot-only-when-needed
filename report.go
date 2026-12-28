@@ -116,6 +116,18 @@ func report(dir string) {
 	fmt.Fprintf(&b, "The scan baseline: **%s**.\n", verdict("scan"))
 	fmt.Fprintf(&b, "scan+: **%s**.\n", verdict("scan+"))
 	fmt.Fprintf(&b, "eBPF: **%s**.\n", verdict("ebpf"))
+	sizes := readTSV(dir + "/tree-size.tsv")
+	big := sizes[len(sizes)-1]
+	ms := func(s string) float64 { return float64(number(s)) / 1000 }
+	if e, c := count(rows, "ebpf"), count(rows, "scan+"); len(e.missed) == 0 && len(c.missed) == 0 {
+		more := "more"
+		if e.nothing <= c.nothing {
+			more = "no more"
+		}
+		fmt.Fprintf(&b, "eBPF skips %s steps than the repaired scan (%d against %d).\n", more, e.nothing, c.nothing)
+	}
+	fmt.Fprintf(&b, "Where eBPF wins is the cost of looking: on %s files, reading its flag takes %.3f ms and the scan walk takes %.0f ms.\n",
+		big[0], ms(big[2]), ms(big[1]))
 
 	b.WriteString("\n| decider | nothing | files only | files and processes | file misses | process misses | false alarms (files / processes) | ms per command (median / p95) |\n|---|---|---|---|---|---|---|---|\n")
 	for _, d := range []string{"truth", "scan", "scan+", "ebpf", gated} {
@@ -124,6 +136,41 @@ func report(dir string) {
 			s.fileMisses, s.procMisses, s.fileAlarms, s.procAlarms, spread(cost[d]))
 	}
 	fmt.Fprintf(&b, "\nThe last row is not one of the fixed deciders. It is computed from the eBPF and scan+ rows.\n")
+
+	// The paper's numbers are constants here; ours come from the result files.
+	t := count(rows, "truth")
+	changedFiles, changedProcs := 0, 0
+	for _, r := range rows {
+		changedFiles += bit(r["truth"].files)
+		changedProcs += bit(r["truth"].procs)
+	}
+	e := count(rows, "ebpf")
+	b.WriteString("\n### Paper and this repository\n\nPaper: [Crab](https://arxiv.org/abs/2604.28138), Table 4 and section 7.3.\n\n| item | paper | ours | gap |\n|---|---|---|---|\n")
+	fmt.Fprintf(&b, "| steps | 2,063 real turns, iFlow-cli on Terminal-Bench | %d scripted commands | ours is not a sample of agent behaviour |\n", total)
+	fmt.Fprintf(&b, "| truth | manual labels | content hash and memory hash | ours is mechanical, theirs covers real turns |\n")
+	fmt.Fprintf(&b, "| steps that changed files | 27.9%% (575) | %s (%d) | set by our command list |\n", share(changedFiles), changedFiles)
+	fmt.Fprintf(&b, "| steps that changed processes | 4.8%% (99) | %s (%d) | set by our command list |\n", share(changedProcs), changedProcs)
+	fmt.Fprintf(&b, "| missed changes, eBPF | 0 | %d | same result on a different test |\n", len(e.missed))
+	fmt.Fprintf(&b, "| false positive rate for files, eBPF | 2.3%% | %.1f%% | ours keeps one flag and does not compute the net change |\n", 100*float64(e.fileAlarms)/float64(total-changedFiles))
+	fmt.Fprintf(&b, "| inspection time, median | 31 to 72 ms, 16 to 96 sandboxes per host | %.2f ms, one sandbox | different host, load and tree |\n", median(cost["ebpf"]).Seconds()*1000)
+	fmt.Fprintf(&b, "| best share of skipped steps | about 70%% for this agent (section 7.2) | %s | set by our command list |\n", share(t.nothing))
+	fmt.Fprintf(&b, "| what a skip saves | measured: CRIU and ZFS checkpoints, restore | not measured: we take no snapshot | we test the decision only |\n")
+
+	b.WriteString("\n### The command mix\n\n| category | commands | changed nothing (truth) |\n|---|---|---|\n")
+	var names []string
+	all, none := map[string]int{}, map[string]int{}
+	for i, f := range readTSV(dir + "/decisions.tsv")[1:] {
+		if all[f[1]] == 0 {
+			names = append(names, f[1])
+		}
+		all[f[1]]++
+		if x := rows[i]["truth"]; !x.files && !x.procs {
+			none[f[1]]++
+		}
+	}
+	for _, n := range names {
+		fmt.Fprintf(&b, "| %s | %d | %d |\n", n, all[n], none[n])
+	}
 
 	b.WriteString("\n### Planted bugs\n\n| planted bug | steps missed | first missed command |\n|---|---|---|\n")
 	for _, d := range deciders[4:] {

@@ -1,0 +1,223 @@
+step	hooks	scan µs	scan+ µs	ebpf µs	truth µs	command
+1		398	399	34	1666	ls
+2		398	398	29	1498	ls -la
+3		354	354	26	1337	cat README.md
+4		351	351	33	1567	cat app/calc.py
+5		331	331	26	1251	head -5 data/numbers.txt
+6		342	342	25	1264	tail -5 data/numbers.txt
+7		344	345	26	1095	wc -l data/numbers.txt docs/*.md
+8		378	379	28	1371	grep -rn TODO docs
+9		334	334	40	1176	grep -rn "def " app
+10		396	396	25	1253	find . -name '*.py' -not -path './.git/*'
+11		351	352	24	1157	sed -n '1,4p' app/calc.py
+12	inode_create,inode_unlink	342	343	24	1257	git status
+13		332	333	23	1213	git log --oneline
+14		349	349	23	1177	git diff
+15		336	337	22	1233	git show --stat HEAD
+16		353	353	27	1265	git branch -a
+17		337	338	24	1134	cat Makefile VERSION
+18		341	342	24	1174	ls -R app tests
+19		336	336	25	1178	stat app/calc.py
+20		341	342	25	1228	file scripts/run.sh
+21		325	325	26	1089	du -sh .
+22		362	362	26	1146	sha256sum app/calc.py
+23		333	334	24	1217	sort data/table.csv
+24		335	335	25	1196	cut -d, -f2 data/table.csv
+25		343	344	25	1175	awk -F, 'NR>1 {s+=$2} END {print s}' data/table.csv
+26	file_permission,inode_create,inode_mkdir,inode_rename	395	396	27	1169	python3 -m unittest discover -s . -q
+27		383	384	28	1232	python3 -m unittest discover -s . -q
+28		418	419	32	1342	python3 -m unittest tests.test_calc -v
+29		372	372	25	1299	ls -a app/__pycache__
+30		396	397	28	1339	PYTHONDONTWRITEBYTECODE=1 python3 -c 'from app.text import greet; print(greet("x"))'
+31	file_permission,inode_create,inode_rename	351	351	26	1259	python3 -c 'from app.text import greet; print(greet("x"))'
+32		366	366	26	1293	python3 -c 'from app.text import greet; print(greet("x"))'
+33	inode_create,inode_unlink	369	369	26	1253	git status --short
+34		344	345	27	1189	grep -c . app/calc.py
+35		332	332	24	1223	cat docs/note1.md docs/note2.md
+36		345	346	25	1235	ls docs | wc -l
+37		385	385	25	1294	env | sort | head
+38		352	353	24	1239	pwd
+39		421	421	30	1217	date
+40		347	348	27	1277	id
+41		379	380	25	1169	uname -r
+42		361	362	24	1154	which python3 git make
+43		348	348	24	1135	echo "thinking about the next step"
+44	file_permission	371	371	26	1185	printf '\n\ndef mul(a, b):\n    return a * b\n' >> app/calc.py
+45		369	369	24	1207	git diff
+46	inode_create,inode_unlink	383	384	26	1222	git status
+47		359	359	24	1205	cat app/calc.py
+48	file_permission,inode_create,inode_rename,inode_setattr	356	357	26	1274	sed -i 's/write section 3/written/' docs/note3.md
+49		351	351	24	1254	cat docs/note3.md
+50	file_permission,inode_create,inode_rename,inode_setattr	385	386	25	1217	sed -i 's/this string is absent/x/' docs/note4.md
+51		350	351	25	1180	grep -n TODO docs/note4.md
+52	file_permission,inode_create	344	345	25	1212	printf 'new file\n' > docs/new.md
+53		341	341	24	1199	cat docs/new.md
+54	file_permission,inode_create,inode_rename	582	582	32	1337	python3 -m unittest discover -s . -q
+55	file_permission,inode_create,inode_mkdir,inode_unlink,inode_link,inode_rename,inode_setattr	398	398	25	1208	git add -A
+56	file_permission,inode_create,inode_mkdir,inode_unlink,inode_link,inode_rename,inode_setattr	379	379	24	1276	git commit -qm "add mul"
+57		374	375	24	1253	git log --oneline
+58	file_permission,inode_create,inode_rename	386	387	28	1335	git status
+59		386	386	26	1336	ls -la docs
+60		583	584	34	1349	: >> README.md
+61		400	400	43	1323	cat README.md > /dev/null
+62		377	377	25	1328	printf 'ignored\n' > /dev/null
+63		360	360	24	1304	test -w README.md && echo writable
+64		434	435	27	1296	python3 -c 'open("README.md", "r+").close()'
+65	inode_setattr	367	368	24	1340	truncate -s "$(stat -c %s VERSION)" VERSION
+66	file_permission,inode_setattr	408	408	26	1484	printf '1.0.0\n' > VERSION
+67		392	392	26	1341	cat VERSION
+68	file_permission,inode_create,inode_unlink,inode_setattr	383	383	25	1305	cp app/text.py "$TMPDIR/copy" && cat "$TMPDIR/copy" > app/text.py && rm "$TMPDIR/copy"
+69	file_permission,inode_create,inode_rename	379	379	24	1332	git status
+70	file_permission	359	359	24	1343	dd if=data/table.csv of=data/table.csv bs=1 count=4 conv=notrunc status=none
+71		394	394	25	1492	cat data/table.csv
+72	inode_setattr	418	419	25	1556	chmod 755 app
+73	inode_setattr	391	392	54	1405	chmod "$(stat -c %a VERSION)" VERSION
+74	inode_setattr	389	389	27	1470	chown "$(id -u):$(id -g)" README.md
+75		379	380	24	1319	ls -l VERSION README.md
+76	file_permission,inode_create,inode_unlink	371	371	27	1292	echo scratch > tmp.txt && cat tmp.txt && rm tmp.txt
+77	file_permission,inode_create,inode_unlink,inode_setattr	360	360	23	1373	f=$(mktemp) && sort data/numbers.txt > "$f" && head -1 "$f" && rm "$f"
+78	inode_mkdir,inode_rmdir	366	366	23	1295	mkdir -p build/x/y && rm -r build/x
+79	inode_rename	363	363	24	1389	mv app/text.py app/text.tmp && mv app/text.tmp app/text.py
+80	inode_unlink,inode_symlink	397	397	28	1562	ln -s VERSION link && readlink link && rm link
+81	inode_unlink,inode_link	421	421	27	1292	ln VERSION hard && rm hard
+82	inode_unlink,inode_mknod	381	381	24	1315	mkfifo pipe && rm pipe
+83		386	386	37	1310	ls -la app build
+84	file_permission,inode_create,inode_rename	400	400	27	1339	git status
+85		413	413	25	1718	git diff
+86		376	377	26	1295	grep -rn mul app
+87	inode_mkdir	397	397	24	1312	mkdir -p build/out
+88		398	398	38	1406	ls build
+89	inode_rmdir	403	404	25	1423	rmdir build/out
+90	inode_mkdir	389	390	24	1342	mkdir build/empty
+91	inode_create,inode_setattr	368	369	23	1448	touch build/new-empty
+92		388	388	25	1391	ls -la build
+93	inode_create	380	380	24	1357	: > build/truncated-new
+94	inode_unlink	413	413	28	1332	rm docs/new.md
+95		371	371	23	1340	ls docs
+96	inode_rename	397	397	25	1354	mv docs/note5.md docs/renamed.md
+97		399	399	23	1259	ls docs
+98	inode_rename	385	386	22	1249	mv docs/renamed.md docs/note5.md
+99	inode_rename	360	361	22	1540	mv build/empty build/moved
+100	inode_rename	391	392	24	1323	mv app app2
+101		384	384	24	1395	ls
+102	inode_rename	388	389	27	1288	mv app2 app
+103	inode_setattr	358	359	23	1330	chmod +x scripts/run.sh
+104		389	390	24	1303	./scripts/run.sh
+105	inode_setattr	387	387	24	1621	chmod 600 docs/note6.md
+106	inode_setattr	426	426	26	1368	chmod 700 build/moved
+107	inode_setattr	391	392	25	1321	chown 65534 docs/note7.md
+108	inode_symlink	407	407	25	1399	ln -s ../VERSION build/version-link
+109		386	386	24	1403	cat build/version-link
+110	inode_symlink,inode_rename	389	389	25	1474	ln -sfn ../README.md build/version-link
+111		556	556	31	1353	readlink build/version-link
+112	inode_link	400	401	25	1354	ln VERSION build/version-hard
+113		369	369	22	1301	stat -c %h VERSION
+114	inode_unlink	374	375	24	1364	rm build/version-hard
+115	inode_setxattr	403	404	26	1313	python3 -c 'import os; os.setxattr("README.md", "user.note", b"1")'
+116		403	403	26	1655	python3 -c 'import os; print(os.listxattr("README.md"))'
+117	inode_removexattr	391	391	40	1314	python3 -c 'import os; os.removexattr("README.md", "user.note")'
+118	file_permission,inode_create	391	391	25	1333	cp data/numbers.txt build/copy.txt
+119	file_permission,inode_create,inode_setattr	396	396	25	1376	cp -p data/table.csv build/table-copy.csv
+120	file_permission	417	417	25	1501	echo more >> build/copy.txt
+121	inode_setattr	377	378	25	1654	truncate -s 10 build/copy.txt
+122	file_permission,inode_create	403	404	27	1356	fallocate -l 4096 build/reserved
+123	inode_unlink	394	394	24	1359	find build -type f -name 'copy.txt' -delete
+124		394	394	26	1577	find build -type f
+125		401	402	26	1614	ls -lR build
+126	inode_setattr	373	374	23	1373	touch README.md
+127		371	372	26	1717	stat -c %y README.md
+128	inode_setattr	396	396	24	1453	touch -d '2001-02-03 04:05:06' docs/note8.md
+129		362	363	23	1379	ls -l docs/note8.md
+130	file_permission,inode_create,inode_rename	409	409	26	1322	git status
+131	file_permission,inode_create,inode_rename	384	384	24	1373	git status
+132	file_permission,inode_create,inode_unlink,inode_setattr	420	421	27	1403	cp -p docs/note1.md "$TMPDIR/ref" && printf 'X' | dd of=docs/note1.md bs=1 conv=notrunc status=none && touch -r "$TMPDIR/ref" docs/note1.md && rm "$TMPDIR/ref"
+133		405	406	24	1580	head -1 docs/note1.md
+134	file_permission,inode_setattr	430	430	27	1343	t=$(stat -c %y data/numbers.txt); printf '9' | dd of=data/numbers.txt bs=1 conv=notrunc status=none; touch -d "$t" data/numbers.txt
+135		379	380	23	1344	head -1 data/numbers.txt
+136	file_permission,inode_setattr	439	439	28	1437	python3 -c 'import os; p="app/text.py"; s=os.stat(p); d=open(p,"rb").read().replace(b"hello", b"HELLO"); open(p,"wb").write(d); os.utime(p, ns=(s.st_atime_ns, s.st_mtime_ns))'
+137		428	428	30	1705	cat app/text.py
+138		416	416	26	1333	git diff --stat
+139	file_permission,inode_create,inode_mkdir,inode_unlink,inode_rmdir,inode_rename,inode_setattr	557	558	41	1855	python3 -m pip install -q --no-index --no-deps --no-compile --disable-pip-version-check --no-cache-dir --break-system-packages --target deps vendor/leftpad-1.0-py3-none-any.whl
+140		449	449	27	1711	ls deps
+141	file_permission,inode_create,inode_mkdir,inode_rename	487	487	30	1933	PYTHONPATH=deps python3 -c 'import leftpad; print(leftpad.pad("a", 3))'
+142		426	426	25	1473	cat deps/leftpad.py
+143	file_permission,inode_create,inode_mkdir,inode_setattr	412	413	23	1515	tar -xzf vendor/assets.tar.gz -C build
+144		406	407	27	1489	tar -tzf vendor/assets.tar.gz
+145	file_permission,inode_create,inode_unlink,inode_setattr	477	478	27	1673	tar -xzf vendor/assets.tar.gz -C build
+146	inode_unlink,inode_rmdir	430	431	28	1407	rm -rf deps/leftpad-1.0.dist-info
+147	file_permission,inode_create	404	404	25	1472	make
+148		380	381	23	1422	make
+149	file_permission,inode_create,inode_unlink,inode_setattr	654	655	35	1494	cc -o build/hello scripts/hello.c
+150		423	423	24	1409	./build/hello
+151		396	397	24	1342	cc -fsyntax-only scripts/hello.c
+152		386	387	24	1812	ls -l build
+153	mmap_file	412	412	26	1469	python3 -c 'import mmap; f=open("data/mapped.bin","r+b"); m=mmap.mmap(f.fileno(),0); m[0]=65; m.close()'
+154		408	408	26	1404	head -c 1 data/mapped.bin
+155	mmap_file	405	405	26	1435	python3 -c 'import mmap; f=open("data/mapped.bin","r+b"); m=mmap.mmap(f.fileno(),0); print(m[0])'
+156		450	451	38	1622	python3 -c 'import mmap; f=open("data/mapped.bin","rb"); m=mmap.mmap(f.fileno(),0,prot=mmap.PROT_READ); print(m[0])'
+157		405	405	27	1448	od -An -N4 -tx1 data/mapped.bin
+158	inode_create	701	822	201	6153	nohup python3 scripts/server.py 8765 > logs/server.out 2>&1 & sleep 0.5
+159		505	716	258	6068	ls logs
+160		430	598	223	5678	cat app/calc.py
+161		429	583	196	6006	grep -rn TODO docs
+162	file_permission,inode_create,inode_rename	425	600	217	5445	git status
+163		432	571	183	5965	python3 scripts/ask.py 8765 ping
+164		448	608	205	5528	cat logs/server.out
+165		467	622	201	5931	python3 scripts/ask.py 8765 ping
+166	file_permission,inode_create	503	661	205	5609	python3 scripts/ask.py 8765 save
+167		457	615	198	5844	cat logs/server.log
+168		463	630	207	5982	ls
+169		442	626	229	5550	wc -l data/numbers.txt
+170		667	668	41	1945	pkill -f 'server[.]py 8765'; sleep 0.3
+171		504	504	27	1978	cat logs/server.log
+172		688	690	47	1987	python3 scripts/server.py 8766 > /dev/null 2>&1 & sleep 0.5; python3 scripts/ask.py 8766 ping; kill $!; wait $!; true
+173		484	485	31	1750	sleep 30 & kill $!
+174		719	843	203	6222	nohup python3 scripts/server.py 8767 > /dev/null 2>&1 & sleep 0.5
+175		712	845	224	6244	pkill -f 'server[.]py 8767'; sleep 0.3; nohup python3 scripts/server.py "$((8767+1))" > /dev/null 2>&1 & sleep 0.5
+176		672	673	43	1841	pkill -f 'server[.]py 8768'; sleep 0.3
+177	inode_mknod	677	765	173	2829	mkfifo "$TMPDIR/idle" && { nohup cat <> "$TMPDIR/idle" > /dev/null 2>&1 & }; sleep 0.2
+178		484	622	187	2212	ls
+179		465	579	197	2196	cat README.md
+180		462	557	136	1951	cat app/calc.py
+181		464	555	133	1878	grep -rn "def " app
+182		421	551	170	2181	git log --oneline
+183		498	596	136	1946	find . -name '*.md'
+184		459	559	143	2206	head -3 data/numbers.txt
+185		448	540	131	1878	cat VERSION
+186		424	515	131	1832	ls docs
+187		451	547	136	2057	sed -n '1,3p' docs/note2.md
+188	file_permission	460	551	132	1827	echo "idle check" >> docs/note2.md
+189		457	554	138	2020	cat docs/note2.md
+190		664	665	46	1831	pkill -f '^cat$'; sleep 0.3
+191	mmap_file	680	825	223	6117	nohup python3 scripts/mapper.py > /dev/null 2>&1 & sleep 0.5
+192		1047	1285	331	6172	pkill -USR1 -f 'mapper[.]py'; sleep 0.3
+193		533	776	292	6020	ls data
+194		678	901	299	6107	pkill -USR1 -f 'mapper[.]py'; sleep 0.3
+195		519	718	248	5815	od -An -j100 -N1 -tu1 data/mapped.bin
+196		721	958	309	6498	pkill -USR1 -f 'mapper[.]py'; sleep 0.3
+197		666	667	45	1834	pkill -f 'mapper[.]py'; sleep 0.3
+198		492	492	45	1659	od -An -j100 -N1 -tu1 data/mapped.bin
+199		730	857	200	2461	(sleep 1; echo one >> logs/late.log) > /dev/null 2>&1 &
+200	file_permission,inode_create	719	720	44	2070	sleep 2
+201		490	490	28	2094	cat logs/late.log
+202		530	686	238	2414	(sleep 1; touch docs/note9.md) > /dev/null 2>&1 &
+203	inode_setattr	563	565	41	1889	sleep 2
+204		804	930	201	2569	(sleep 1; chmod 640 docs/note9.md) > /dev/null 2>&1 &
+205	inode_setattr	635	636	42	1970	sleep 2
+206		520	778	377	2504	(sleep 1; mv docs/note9.md docs/note9.bak) > /dev/null 2>&1 &
+207	inode_rename	684	685	39	2210	sleep 2
+208		660	774	188	5947	nohup python3 scripts/later.py > /dev/null 2>&1 & sleep 0.5
+209		506	677	219	6040	pkill -USR1 -f 'later[.]py'
+210	file_permission,inode_create	658	854	262	5949	sleep 2
+211		489	681	236	5882	cat logs/later.log
+212		616	617	40	1807	pkill -f 'later[.]py'; sleep 0.3
+213	inode_create,inode_unlink	474	474	31	1689	git status
+214		466	466	29	1962	git diff
+215	file_permission,inode_create,inode_mkdir,inode_unlink,inode_link,inode_rename,inode_setattr	468	469	31	1603	git add -A
+216	file_permission,inode_create,inode_mkdir,inode_unlink,inode_link,inode_rename,inode_setattr	490	491	26	1693	git commit -qm "end of session"
+217	inode_create,inode_unlink	471	471	27	1948	git status
+218		434	435	27	1629	git log --oneline | head -3
+219		432	432	25	1947	ls -la
+220		486	487	27	1655	cat README.md
+221		452	452	25	1970	find . -type f -not -path './.git/*' | wc -l
+222		567	568	27	1657	du -sh .
