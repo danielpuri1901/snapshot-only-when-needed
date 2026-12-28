@@ -1,3 +1,5 @@
+//go:build ignore
+
 // Counts file changes on one file system, the sandbox's own.
 // No headers: only one helper is used, and CO-RE relocates the struct fields.
 // The license string must be GPL compatible, or the verifier refuses direct
