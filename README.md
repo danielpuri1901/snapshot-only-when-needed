@@ -1,3 +1,5 @@
+Work in progress, no results yet.
+
 # snapshot-only-when-needed
 
 To fork a running agent at any step, you need a snapshot after each command.
