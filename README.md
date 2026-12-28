@@ -9,7 +9,99 @@ This project asks, after each command: save nothing, save files only, or save fi
 ## Results
 
 <!-- results:start -->
-No run yet.
+Over 222 commands, the best possible share of skipped steps is **60.4%**.
+The scan baseline: **does not count (8 steps missed)**.
+scan+: **57.2%**.
+eBPF: **51.8%**.
+eBPF skips fewer steps than the repaired scan (115 against 127).
+Where eBPF wins is the cost of looking: on 100000 files, reading its flag takes 0.027 ms and the scan walk takes 167 ms.
+Asking eBPF first, and walking only when it saw a change, skips 57.2% (not one of the fixed deciders).
+
+| decider | nothing | files only | files and processes | file misses | process misses | false alarms (files / processes) | ms per command (median / p95) |
+|---|---|---|---|---|---|---|---|
+| truth | 60.4% | 27.5% | 12.2% | 0 | 0 | 0 / 0 | 1.40 / 5.98 |
+| scan | 60.8% | 30.6% | 8.6% | 3 | 8 | 5 / 0 | 0.40 / 0.68 |
+| scan+ | 57.2% | 30.6% | 12.2% | 0 | 0 | 8 / 0 | 0.40 / 0.78 |
+| ebpf | 51.8% | 36.0% | 12.2% | 0 | 0 | 20 / 0 | 0.03 / 0.22 |
+| ebpf, then scan+ to confirm | 57.2% | 30.6% | 12.2% | 0 | 0 | 8 / 0 | 0.19 / 0.76 |
+
+The last row is not one of the fixed deciders. It is computed from the eBPF and scan+ rows.
+
+### Paper and this repository
+
+Paper: [Crab](https://arxiv.org/abs/2604.28138), Table 4 and section 7.3.
+
+| item | paper | ours | gap |
+|---|---|---|---|
+| steps | 2,063 real turns, iFlow-cli on Terminal-Bench | 222 scripted commands | ours is not a sample of agent behaviour |
+| truth | manual labels | content hash and memory hash | ours is mechanical, theirs covers real turns |
+| steps that changed files | 27.9% (575) | 32.9% (73) | set by our command list |
+| steps that changed processes | 4.8% (99) | 12.2% (27) | set by our command list |
+| missed changes, eBPF | 0 | 0 | same result on a different test |
+| false positive rate for files, eBPF | 2.3% | 13.4% | ours keeps one flag and does not compute the net change |
+| inspection time, median | 31 to 72 ms, 16 to 96 sandboxes per host | 0.03 ms, one sandbox | different host, load and tree |
+| best share of skipped steps | about 70% for this agent (section 7.2) | 60.4% | set by our command list |
+| what a skip saves | measured: CRIU and ZFS checkpoints, restore | not measured: we take no snapshot | we test the decision only |
+
+### The command mix
+
+| category | commands | changed nothing (truth) |
+|---|---|---|
+| read | 93 | 93 |
+| git | 25 | 15 |
+| test | 8 | 4 |
+| edit | 5 | 0 |
+| noop | 6 | 5 |
+| same-bytes | 6 | 3 |
+| net-zero | 7 | 7 |
+| fsops | 27 | 0 |
+| mtime | 2 | 0 |
+| restored-mtime | 3 | 0 |
+| install | 4 | 1 |
+| build | 4 | 2 |
+| mmap | 3 | 2 |
+| server | 10 | 2 |
+| idle | 2 | 0 |
+| mapper | 5 | 0 |
+| late-write | 12 | 0 |
+
+### Planted bugs
+
+| planted bug | steps missed | first missed command |
+|---|---|---|
+| scan-without-ctime | 14 | `chown 65534 docs/note7.md` |
+| ebpf-without-rename | 6 | `mv docs/note5.md docs/renamed.md` |
+| ebpf-without-mmap | 5 | `python3 -c 'import mmap; f=open("data/mapped.bin","r+b"); m=mmap.mmap(f.fileno(),0); m[0]=65; m.close()'` |
+
+### Steps that scan missed
+
+| step | command |
+|---|---|
+| 163 | `python3 scripts/ask.py 8765 ping` |
+| 165 | `python3 scripts/ask.py 8765 ping` |
+| 166 | `python3 scripts/ask.py 8765 save` |
+| 192 | `pkill -USR1 -f 'mapper[.]py'; sleep 0.3` |
+| 194 | `pkill -USR1 -f 'mapper[.]py'; sleep 0.3` |
+| 196 | `pkill -USR1 -f 'mapper[.]py'; sleep 0.3` |
+| 209 | `pkill -USR1 -f 'later[.]py'` |
+| 210 | `sleep 2` |
+
+### Cost of one decision by tree size (median, ms)
+
+| files of 1 KB | scan walk | eBPF flag | full hash |
+|---|---|---|---|
+| 1000 | 1.147 | 0.019 | 10.791 |
+| 10000 | 15.472 | 0.027 | 124.044 |
+| 100000 | 166.646 | 0.027 | 1144.690 |
+
+### Cost of the hooks on the commands (median, ms)
+
+| command | hooks off | hooks on |
+|---|---|---|
+| 200000 one-byte writes | 88 | 91 |
+| 200000 one-byte reads | 58 | 61 |
+
+Measured on kernel 7.0.0-1018-aws, runner image ubuntu24 20261129.29.1. Source files: [results/](results/).
 <!-- results:end -->
 
 ## Method (fixed before the first run)

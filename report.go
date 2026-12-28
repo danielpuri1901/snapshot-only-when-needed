@@ -120,14 +120,19 @@ func report(dir string) {
 	big := sizes[len(sizes)-1]
 	ms := func(s string) float64 { return float64(number(s)) / 1000 }
 	if e, c := count(rows, "ebpf"), count(rows, "scan+"); len(e.missed) == 0 && len(c.missed) == 0 {
-		more := "more"
-		if e.nothing <= c.nothing {
-			more = "no more"
+		more := "as many steps as"
+		if e.nothing < c.nothing {
+			more = "fewer steps than"
+		} else if e.nothing > c.nothing {
+			more = "more steps than"
 		}
-		fmt.Fprintf(&b, "eBPF skips %s steps than the repaired scan (%d against %d).\n", more, e.nothing, c.nothing)
+		fmt.Fprintf(&b, "eBPF skips %s the repaired scan (%d against %d).\n", more, e.nothing, c.nothing)
 	}
 	fmt.Fprintf(&b, "Where eBPF wins is the cost of looking: on %s files, reading its flag takes %.3f ms and the scan walk takes %.0f ms.\n",
 		big[0], ms(big[2]), ms(big[1]))
+	if g := count(rows, gated); len(g.missed) == 0 {
+		fmt.Fprintf(&b, "Asking eBPF first, and walking only when it saw a change, skips %s (not one of the fixed deciders).\n", share(g.nothing))
+	}
 
 	b.WriteString("\n| decider | nothing | files only | files and processes | file misses | process misses | false alarms (files / processes) | ms per command (median / p95) |\n|---|---|---|---|---|---|---|---|\n")
 	for _, d := range []string{"truth", "scan", "scan+", "ebpf", gated} {
