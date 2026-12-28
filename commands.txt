@@ -1,0 +1,238 @@
+# Scripted agent commands, one per line: "category: command". They run in order,
+# in one sandbox, each in a new bash shell with the project as working directory.
+read: ls
+read: ls -la
+read: cat README.md
+read: cat app/calc.py
+read: head -5 data/numbers.txt
+read: tail -5 data/numbers.txt
+read: wc -l data/numbers.txt docs/*.md
+read: grep -rn TODO docs
+read: grep -rn "def " app
+read: find . -name '*.py' -not -path './.git/*'
+read: sed -n '1,4p' app/calc.py
+git: git status
+git: git log --oneline
+git: git diff
+git: git show --stat HEAD
+git: git branch -a
+read: cat Makefile VERSION
+read: ls -R app tests
+read: stat app/calc.py
+read: file scripts/run.sh
+read: du -sh .
+read: sha256sum app/calc.py
+read: sort data/table.csv
+read: cut -d, -f2 data/table.csv
+read: awk -F, 'NR>1 {s+=$2} END {print s}' data/table.csv
+# tests that write caches
+test: python3 -m unittest discover -s . -q
+test: python3 -m unittest discover -s . -q
+test: python3 -m unittest tests.test_calc -v
+read: ls -a app/__pycache__
+test: PYTHONDONTWRITEBYTECODE=1 python3 -c 'from app.text import greet; print(greet("x"))'
+test: python3 -c 'from app.text import greet; print(greet("x"))'
+test: python3 -c 'from app.text import greet; print(greet("x"))'
+git: git status --short
+read: grep -c . app/calc.py
+read: cat docs/note1.md docs/note2.md
+read: ls docs | wc -l
+read: env | sort | head
+read: pwd
+read: date
+read: id
+read: uname -r
+read: which python3 git make
+read: echo "thinking about the next step"
+# edits
+edit: printf '\n\ndef mul(a, b):\n    return a * b\n' >> app/calc.py
+git: git diff
+git: git status
+read: cat app/calc.py
+edit: sed -i 's/write section 3/written/' docs/note3.md
+read: cat docs/note3.md
+edit: sed -i 's/this string is absent/x/' docs/note4.md
+read: grep -n TODO docs/note4.md
+edit: printf 'new file\n' > docs/new.md
+read: cat docs/new.md
+test: python3 -m unittest discover -s . -q
+git: git add -A
+git: git commit -qm "add mul"
+git: git log --oneline
+git: git status
+read: ls -la docs
+# writes that change nothing, or only a little
+noop: : >> README.md
+noop: cat README.md > /dev/null
+noop: printf 'ignored\n' > /dev/null
+noop: test -w README.md && echo writable
+noop: python3 -c 'open("README.md", "r+").close()'
+noop: truncate -s "$(stat -c %s VERSION)" VERSION
+same-bytes: printf '1.0.0\n' > VERSION
+read: cat VERSION
+same-bytes: cp app/text.py "$TMPDIR/copy" && cat "$TMPDIR/copy" > app/text.py && rm "$TMPDIR/copy"
+git: git status
+same-bytes: dd if=data/table.csv of=data/table.csv bs=1 count=4 conv=notrunc status=none
+read: cat data/table.csv
+same-bytes: chmod 755 app
+same-bytes: chmod "$(stat -c %a VERSION)" VERSION
+same-bytes: chown "$(id -u):$(id -g)" README.md
+read: ls -l VERSION README.md
+# created and deleted inside one command
+net-zero: echo scratch > tmp.txt && cat tmp.txt && rm tmp.txt
+net-zero: f=$(mktemp) && sort data/numbers.txt > "$f" && head -1 "$f" && rm "$f"
+net-zero: mkdir -p build/x/y && rm -r build/x
+net-zero: mv app/text.py app/text.tmp && mv app/text.tmp app/text.py
+net-zero: ln -s VERSION link && readlink link && rm link
+net-zero: ln VERSION hard && rm hard
+net-zero: mkfifo pipe && rm pipe
+read: ls -la app build
+git: git status
+git: git diff
+read: grep -rn mul app
+# file system operations
+fsops: mkdir -p build/out
+read: ls build
+fsops: rmdir build/out
+fsops: mkdir build/empty
+fsops: touch build/new-empty
+read: ls -la build
+fsops: : > build/truncated-new
+fsops: rm docs/new.md
+read: ls docs
+fsops: mv docs/note5.md docs/renamed.md
+read: ls docs
+fsops: mv docs/renamed.md docs/note5.md
+fsops: mv build/empty build/moved
+fsops: mv app app2
+read: ls
+fsops: mv app2 app
+fsops: chmod +x scripts/run.sh
+read: ./scripts/run.sh
+fsops: chmod 600 docs/note6.md
+fsops: chmod 700 build/moved
+fsops: chown 65534 docs/note7.md
+fsops: ln -s ../VERSION build/version-link
+read: cat build/version-link
+fsops: ln -sfn ../README.md build/version-link
+read: readlink build/version-link
+fsops: ln VERSION build/version-hard
+read: stat -c %h VERSION
+fsops: rm build/version-hard
+fsops: python3 -c 'import os; os.setxattr("README.md", "user.note", b"1")'
+read: python3 -c 'import os; print(os.listxattr("README.md"))'
+fsops: python3 -c 'import os; os.removexattr("README.md", "user.note")'
+fsops: cp data/numbers.txt build/copy.txt
+fsops: cp -p data/table.csv build/table-copy.csv
+fsops: echo more >> build/copy.txt
+fsops: truncate -s 10 build/copy.txt
+fsops: fallocate -l 4096 build/reserved
+fsops: find build -type f -name 'copy.txt' -delete
+read: find build -type f
+read: ls -lR build
+# mtime only
+mtime: touch README.md
+read: stat -c %y README.md
+mtime: touch -d '2001-02-03 04:05:06' docs/note8.md
+read: ls -l docs/note8.md
+git: git status
+git: git status
+# new content, old mtime put back
+restored-mtime: cp -p docs/note1.md "$TMPDIR/ref" && printf 'X' | dd of=docs/note1.md bs=1 conv=notrunc status=none && touch -r "$TMPDIR/ref" docs/note1.md && rm "$TMPDIR/ref"
+read: head -1 docs/note1.md
+restored-mtime: t=$(stat -c %y data/numbers.txt); printf '9' | dd of=data/numbers.txt bs=1 conv=notrunc status=none; touch -d "$t" data/numbers.txt
+read: head -1 data/numbers.txt
+restored-mtime: python3 -c 'import os; p="app/text.py"; s=os.stat(p); d=open(p,"rb").read().replace(b"hello", b"HELLO"); open(p,"wb").write(d); os.utime(p, ns=(s.st_atime_ns, s.st_mtime_ns))'
+read: cat app/text.py
+git: git diff --stat
+# installs from local files and builds
+install: python3 -m pip install -q --no-index --no-deps --no-compile --disable-pip-version-check --no-cache-dir --break-system-packages --target deps vendor/leftpad-1.0-py3-none-any.whl
+read: ls deps
+test: PYTHONPATH=deps python3 -c 'import leftpad; print(leftpad.pad("a", 3))'
+read: cat deps/leftpad.py
+install: tar -xzf vendor/assets.tar.gz -C build
+read: tar -tzf vendor/assets.tar.gz
+install: tar -xzf vendor/assets.tar.gz -C build
+install: rm -rf deps/leftpad-1.0.dist-info
+build: make
+build: make
+build: cc -o build/hello scripts/hello.c
+read: ./build/hello
+build: cc -fsyntax-only scripts/hello.c
+read: ls -l build
+# writes through mmap, finished inside the command
+mmap: python3 -c 'import mmap; f=open("data/mapped.bin","r+b"); m=mmap.mmap(f.fileno(),0); m[0]=65; m.close()'
+read: head -c 1 data/mapped.bin
+mmap: python3 -c 'import mmap; f=open("data/mapped.bin","r+b"); m=mmap.mmap(f.fileno(),0); print(m[0])'
+mmap: python3 -c 'import mmap; f=open("data/mapped.bin","rb"); m=mmap.mmap(f.fileno(),0,prot=mmap.PROT_READ); print(m[0])'
+read: od -An -N4 -tx1 data/mapped.bin
+# a background server: start, use, kill
+server: nohup python3 scripts/server.py 8765 > logs/server.out 2>&1 & sleep 0.5
+read: ls logs
+read: cat app/calc.py
+read: grep -rn TODO docs
+git: git status
+server: python3 scripts/ask.py 8765 ping
+read: cat logs/server.out
+server: python3 scripts/ask.py 8765 ping
+server: python3 scripts/ask.py 8765 save
+read: cat logs/server.log
+read: ls
+read: wc -l data/numbers.txt
+server: pkill -f 'server[.]py 8765'; sleep 0.3
+read: cat logs/server.log
+server: python3 scripts/server.py 8766 > /dev/null 2>&1 & sleep 0.5; python3 scripts/ask.py 8766 ping; kill $!; wait $!; true
+server: sleep 30 & kill $!
+server: nohup python3 scripts/server.py 8767 > /dev/null 2>&1 & sleep 0.5
+server: pkill -f 'server[.]py 8767'; sleep 0.3; nohup python3 scripts/server.py "$((8767+1))" > /dev/null 2>&1 & sleep 0.5
+server: pkill -f 'server[.]py 8768'; sleep 0.3
+# an idle process that stays for many steps and does nothing
+idle: mkfifo "$TMPDIR/idle" && { nohup cat <> "$TMPDIR/idle" > /dev/null 2>&1 & }; sleep 0.2
+read: ls
+read: cat README.md
+read: cat app/calc.py
+read: grep -rn "def " app
+git: git log --oneline
+read: find . -name '*.md'
+read: head -3 data/numbers.txt
+read: cat VERSION
+read: ls docs
+read: sed -n '1,3p' docs/note2.md
+edit: echo "idle check" >> docs/note2.md
+read: cat docs/note2.md
+idle: pkill -f '^cat$'; sleep 0.3
+# a process that changes a mapped file later, with no system call on the file
+mapper: nohup python3 scripts/mapper.py > /dev/null 2>&1 & sleep 0.5
+mapper: pkill -USR1 -f 'mapper[.]py'; sleep 0.3
+read: ls data
+mapper: pkill -USR1 -f 'mapper[.]py'; sleep 0.3
+read: od -An -j100 -N1 -tu1 data/mapped.bin
+mapper: pkill -USR1 -f 'mapper[.]py'; sleep 0.3
+mapper: pkill -f 'mapper[.]py'; sleep 0.3
+read: od -An -j100 -N1 -tu1 data/mapped.bin
+# writes by a background process after its command ended
+late-write: (sleep 1; echo one >> logs/late.log) > /dev/null 2>&1 &
+late-write: sleep 2
+read: cat logs/late.log
+late-write: (sleep 1; touch docs/note9.md) > /dev/null 2>&1 &
+late-write: sleep 2
+late-write: (sleep 1; chmod 640 docs/note9.md) > /dev/null 2>&1 &
+late-write: sleep 2
+late-write: (sleep 1; mv docs/note9.md docs/note9.bak) > /dev/null 2>&1 &
+late-write: sleep 2
+late-write: nohup python3 scripts/later.py > /dev/null 2>&1 & sleep 0.5
+late-write: pkill -USR1 -f 'later[.]py'
+late-write: sleep 2
+read: cat logs/later.log
+late-write: pkill -f 'later[.]py'; sleep 0.3
+# last reads
+git: git status
+git: git diff
+git: git add -A
+git: git commit -qm "end of session"
+git: git status
+read: git log --oneline | head -3
+read: ls -la
+read: cat README.md
+read: find . -type f -not -path './.git/*' | wc -l
+read: du -sh .

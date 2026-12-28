@@ -1,0 +1,54 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Check that the README matches the committed results
+        run: |
+          if [ -f results/decisions.tsv ]; then
+            go run . report
+            git diff --exit-code README.md
+          fi
+      - name: Build
+        run: |
+          go vet ./...
+          go build -o snapshot-only-when-needed .
+          clang -O2 -g -Wall -target bpf -c fs.bpf.c -o fs.o
+      - name: Run the commands twice, each on a new file system
+        run: |
+          fresh() {
+            sudo umount /mnt/sandbox 2>/dev/null || true
+            truncate -s 0 /tmp/sandbox.img
+            truncate -s 2G /tmp/sandbox.img
+            mkfs.ext4 -q -F /tmp/sandbox.img
+            sudo mkdir -p /mnt/sandbox
+            sudo mount -o loop /tmp/sandbox.img /mnt/sandbox
+            sudo ./fixture.sh /mnt/sandbox
+          }
+          fresh
+          sudo ./snapshot-only-when-needed run -alone -out out
+          fresh
+          sudo --preserve-env=ImageOS,ImageVersion ./snapshot-only-when-needed run -out out
+      - name: Measure cost by tree size
+        run: sudo ./snapshot-only-when-needed bench -out out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results
+          path: out/
+      - name: Fail on a missed change or an uncaught planted bug
+        run: ./snapshot-only-when-needed verify -out out
+      - name: Fail on a changed decision
+        run: |
+          if [ -f results/decisions.tsv ]; then
+            diff results/decisions.tsv out/decisions.tsv
+          fi
