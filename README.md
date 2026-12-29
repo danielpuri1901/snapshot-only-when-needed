@@ -1,5 +1,29 @@
 # snapshot-only-when-needed
 
+**Tells you whether an AI agent's command changed anything, so you save a snapshot only when you need one.**
+
+If you save the whole machine after every command, you can always go back.
+But saving costs time, and most commands change nothing.
+This project checks after each command: did a file change, did a running program change, or did nothing change?
+It compares two ways to look for changed files.
+One goes through all files.
+The other uses eBPF, a small program inside the Linux kernel that notices each change as it happens.
+
+**Result:** 134 of 222 test commands changed nothing.
+eBPF recognized 115 of them, and a careful check of all files 127.
+Neither missed a real change.
+With 100,000 files, the file check needs 167 ms and eBPF 0.03 ms.
+
+**Why Go:** Go is Google's language for servers.
+Docker and Kubernetes are written in it.
+It has a good library for eBPF, and a Go program is one file that you copy to a server and start.
+
+**Limit:** this makes the decision only, it does not take the snapshot.
+The commands are a fixed list, not a real agent.
+
+<details>
+<summary>How to run it, all numbers, and how it was tested</summary>
+
 To fork a running agent at any step, you need a snapshot after each command.
 Most commands change nothing.
 This project asks, after each command: save nothing, save files only, or save files and processes?
@@ -253,3 +277,5 @@ It uses the hypervisor's dirty pages, not events inside the guest.
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+</details>
