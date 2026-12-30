@@ -1,25 +1,17 @@
 # snapshot-only-when-needed
 
-**Tells you whether an AI agent's command changed anything, so you save a snapshot only when you need one.**
+**Tool that decides when an agent sandbox needs a checkpoint (Go)**
 
-If you save the whole machine after every command, you can always go back.
-But saving costs time, and most commands change nothing.
-This project checks after each command: did a file change, did a running program change, or did nothing change?
-It compares two ways to look for changed files.
-One goes through all files.
-The other uses eBPF, a small program inside the Linux kernel that notices each change as it happens.
+A checkpoint saves the files and processes of a sandbox, so an agent can go back to an earlier step.
+Most commands change nothing, so most checkpoints are a waste of time.
+This tool checks after each command if a file or a process changed.
+Go is Google's language for servers, and it has a good library for eBPF, which runs small programs inside the Linux kernel.
 
-**Result:** 134 of 222 test commands changed nothing.
-eBPF recognized 115 of them, and a careful check of all files 127.
-Neither missed a real change.
-With 100,000 files, the file check needs 167 ms and eBPF 0.03 ms.
-
-**Why Go:** Go is Google's language for servers.
-Docker and Kubernetes are written in it.
-It has a good library for eBPF, and a Go program is one file that you copy to a server and start.
-
-**Limit:** this makes the decision only, it does not take the snapshot.
-The commands are a fixed list, not a real agent.
+I compared eBPF hooks with a full file scan on 222 commands.
+134 of them changed nothing.
+eBPF recognized 115 of those and the scan 127, and neither missed a real change.
+With 100,000 files, eBPF takes 0.03 ms and the scan 167 ms.
+The tool only makes the decision, it does not take the checkpoint.
 
 <details>
 <summary>How to run it, all numbers, and how it was tested</summary>
